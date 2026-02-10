@@ -1,5 +1,5 @@
 from pwdlib import PasswordHash
-from app.models import User
+from app.models import User, RegularUser, Admin, UserCreate, UserResponse, Token
 from app.database import get_session
 from sqlmodel import Session
 from sqlmodel import select
@@ -49,9 +49,11 @@ def get_current_user(token: Annotated[str, Depends(oauth2_scheme)], db: Annotate
             raise credentials_exception
     except InvalidTokenError:
         raise credentials_exception
-    user = db.exec(select(User).where(User.username == username)).one_or_none()
+    user = db.exec(select(RegularUser).where(RegularUser.username == username)).one_or_none()
     if user is None:
-        raise credentials_exception
+        user = db.exec(select(Admin).where(Admin.username == username)).one_or_none()
+        if user is None:
+            raise credentials_exception
     return user
 
 AuthDep = Annotated[User, Depends(get_current_user)]
