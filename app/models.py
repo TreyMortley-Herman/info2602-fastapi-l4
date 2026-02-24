@@ -46,10 +46,15 @@ class Todo(SQLModel, table=True):
 class TodoCreate(SQLModel):
     text:str
 
+class CategoryItem(SQLModel):
+    id: int
+    text: str
+
 class TodoResponse(SQLModel):
     id: Optional[int] = Field(primary_key=True, default=None)
     text:str
     done: bool = False
+    categories: list[CategoryItem] = []
 
 class TodoUpdate(SQLModel):
     text: Optional[str] = None
@@ -69,3 +74,14 @@ class UserResponse(SQLModel):
     username: str
     email: EmailStr
     role: str
+class CategoryItem(SQLModel):
+    id: int
+    text: str
+    
+class CategoryCreate(SQLModel):
+    text: str
+
+class CategoryResponse(SQLModel):
+    id: int
+    text: str
+

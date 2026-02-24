@@ -14,7 +14,7 @@ todo_router = APIRouter(tags=["Todo Management"])
 def get_todos(db:SessionDep, user:AuthDep):
     return user.todos
 
-@todo_router.get('/todo/{id}', response_model=TodoResponse)
+@todo_router.delete('/todo/{id}', response_model=TodoResponse)
 def get_todo_by_id(id:int, db:SessionDep, user:AuthDep):
     todo = db.exec(select(Todo).where(Todo.id==id, Todo.user_id==user.id)).one_or_none()
     if not todo:
@@ -78,3 +78,39 @@ def update_todo(id:int, db:SessionDep, user:AuthDep):
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
             detail="An error occurred while deleting an item",
         )
+    
+@todo_router.post("/todo/{todo_id}/category/{cat_id}", status_code=status.HTTP_204_NO_CONTENT)
+def add_category_to_todo(todo_id: int, cat_id: int, db: SessionDep, user: AuthDep):
+    todo = db.exec(select(Todo).where(Todo.id == todo_id, Todo.user_id == user.id)).one_or_none()
+    if not todo:
+        raise HTTPException(status_code=404, detail="Todo not found")
+
+    cat = db.exec(select(Category).where(Category.id == cat_id, Category.user_id == user.id)).one_or_none()
+    if not cat:
+        raise HTTPException(status_code=404, detail="Category not found")
+
+    if cat not in todo.categories:
+        todo.categories.append(cat)
+        db.add(todo)
+        db.commit()
+
+    return
+
+
+@todo_router.delete("/todo/{todo_id}/category/{cat_id}", status_code=status.HTTP_204_NO_CONTENT)
+def remove_category_from_todo(todo_id: int, cat_id: int, db: SessionDep, user: AuthDep):
+    todo = db.exec(select(Todo).where(Todo.id == todo_id, Todo.user_id == user.id)).one_or_none()
+    if not todo:
+        raise HTTPException(status_code=404, detail="Todo not found")
+
+    cat = db.exec(select(Category).where(Category.id == cat_id, Category.user_id == user.id)).one_or_none()
+    if not cat:
+        raise HTTPException(status_code=404, detail="Category not found")
+
+    if cat not in todo.categories:
+        raise HTTPException(status_code=400, detail="Category not assigned to this todo")
+
+    todo.categories.remove(cat)
+    db.add(todo)
+    db.commit()
+    return
